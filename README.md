@@ -6,7 +6,7 @@
 
 ## Установка
 
-Через Skills CLI из папки проекта
+Выберите один способ установки. Для Skills CLI выполните в папке проекта
 
 ```bash
 npx skills add bigcheburashka/wishwish-skills --skill wishwish
@@ -19,6 +19,22 @@ hermes skills install https://wishwish.ru/skill.md
 ```
 
 Можно также распаковать [архив](https://wishwish.ru/skill.zip) в каталог скиллов агента. Оставьте файлы `SKILL.md`, `wish.py` и `santa.md` вместе в папке `wishwish`.
+
+### Плагин для Codex
+
+```bash
+codex plugin marketplace add bigcheburashka/wishwish-skills
+codex plugin add wishwish@wishwish-skills
+```
+
+### Плагин для Claude Code
+
+```bash
+claude plugin marketplace add bigcheburashka/wishwish-skills
+claude plugin install wishwish@wishwish-skills
+```
+
+Оба варианта используют каталог автора на GitHub. После установки начните новую сессию агента.
 
 ## Первый запуск
 
@@ -49,3 +65,7 @@ Install with `npx skills add bigcheburashka/wishwish-skills --skill wishwish` or
 > Create a birthday wishlist from these links. Show me a draft and ask before saving it. Give me the share link privately.
 
 [Agent guide](https://wishwish.ru/skill.md) · [API reference](https://wishwish.ru/api/openapi.json)
+
+## License
+
+[MIT-0](LICENSE) applies to the three files in [skills/wishwish](skills/wishwish). The Wishwish service and brand assets are outside the scope of this license.

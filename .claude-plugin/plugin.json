@@ -1,0 +1,16 @@
+{
+  "name": "wishwish",
+  "version": "1.0.0",
+  "description": "Turn gift ideas into a Wishwish wishlist, invite friends and organise Secret Santa with a personal agent.",
+  "author": {
+    "name": "bigcheburashka"
+  },
+  "homepage": "https://wishwish.ru/",
+  "repository": "https://github.com/bigcheburashka/wishwish-skills",
+  "keywords": [
+    "wishlist",
+    "gifts",
+    "secret-santa",
+    "wishwish"
+  ]
+}
