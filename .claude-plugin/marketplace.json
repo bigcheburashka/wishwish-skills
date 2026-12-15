@@ -7,10 +7,10 @@
     {
       "name": "wishwish",
       "source": "./",
-      "description": "Turn gift ideas into a Wishwish wishlist, invite friends and organise Secret Santa with a personal agent."
+      "description": "Wishwish turns links and photos into wishlists. Find unreserved gifts, invite friends or run Secret Santa with an AI agent. Вишлисты, бронирование подарков и Тайный Санта в личном чате."
     }
   ],
   "metadata": {
-    "description": "Wishlists, gift ideas and Secret Santa with Wishwish."
+    "description": "Вишлисты и Тайный Санта с личным ИИ-агентом. Gift wishlists and Secret Santa with Wishwish."
   }
 }

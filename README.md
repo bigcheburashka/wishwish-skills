@@ -1,70 +1,88 @@
-# Wishwish · вишлисты и Тайный Санта
+# Wishwish — вишлисты, бронирование подарков и Тайный Санта с ИИ-агентом
 
-Попросите личного агента собрать вишлист из ссылок и фото, показать черновик и поделиться списком с друзьями после вашего подтверждения. Гости могут забронировать подарок по ссылке без регистрации.
+[Wishwish](https://wishwish.ru/) помогает собрать список желаний из идей, фотографий и ссылок на товары. Пришлите список личному ИИ-агенту, чтобы выбрать свободный подарок по бюджету. Гости могут забронировать подарок без регистрации. Для обмена подарками агент поможет организовать Тайного Санту или присоединиться к игре.
 
-[Открыть Wishwish](https://wishwish.ru/) · [skills.sh](https://www.skills.sh/bigcheburashka/wishwish-skills/wishwish) · [Инструкция для агента](skills/wishwish/SKILL.md) · [Тайный Санта](skills/wishwish/santa.md) · [Скачать ZIP](https://wishwish.ru/skill.zip) · [English](#english)
+[Скопировать запрос для чата](https://wishwish.ru/agents) · [Инструкция для агента](https://wishwish.ru/skill.md) · [English](#english)
 
-## Установка
+## Как начать без установки
 
-Выберите один способ установки. Для Skills CLI выполните в папке проекта
+Если агент умеет открывать ссылки, попробуйте отправить ему этот запрос в личном чате.
+
+> Прочитай https://wishwish.ru/skill.md и собери вишлист «В поход» из термоса, фонарика и коврика. Не придумывай цены. Покажи черновик и спроси меня перед сохранением. Список должен быть виден только друзьям.
+
+Если список уже есть, отправьте его ссылку и добавьте «Подбери свободный подарок до 3 000 ₽». Если вас пригласили в Тайного Санту, отправьте исходную ссылку целиком и попросите «Покажи бюджет и даты. Пока не вступай».
+
+Для черновика достаточно чата. Чтобы сохранить список, агенту нужен доступ к HTTP, а вам нужно подтвердить подключение на сайте. Если агент умеет только читать страницы, скопируйте черновик из чата и [сохраните список на сайте](https://wishwish.ru/draft).
+
+## Что можно поручить агенту
+
+| Задача | Что сделает агент |
+| --- | --- |
+| Собрать вишлист | Разберёт заметки, ссылки и фото. Уточнит цены, количество и приоритеты. Может перенести открытый список Followish. |
+| Настроить доступ | Оставит список личным, откроет его друзьям, по ссылке или для всех. Покажет, кто увидит подарки. |
+| Выбрать и забронировать подарок | Проверит наличие свободных подарков в открытом списке. После подтверждения подарка и имени гостя забронирует его и передаст гостю ссылку управления. Имена других гостей скрыты. |
+| Добавить друзей | Создаст или примет приглашение с вашего согласия. Покажет новые подарки в ленте друзей. |
+| Организовать Тайного Санту | Уточнит бюджет и даты, создаст приглашение, проверит готовность 3–50 участников и проведёт жеребьёвку с учётом исключений. Организатор может сам участвовать. |
+| Участвовать в игре | Поможет выбрать хотя бы один подарок из вашего вишлиста или создать новый список. Покажет, кому вы дарите, поможет задать анонимный вопрос, выбрать способ передачи и подтвердить получение. Дружить для участия необязательно. |
+
+Каждый участник работает в своём личном чате. Инструкция просит агента согласовать изменения перед записью. Коды подключения, приглашения, назначения и ссылки управления бронью оставляйте в личной переписке.
+
+## Что получает агент
+
+- [SKILL.md](skills/wishwish/SKILL.md) на английском объясняет, что делать со ссылкой на сайт, вишлист, приглашение в друзья или игру. Агент отвечает на языке пользователя.
+- [santa.md](skills/wishwish/santa.md) нужен для Тайного Санты. Права на игру запрашиваются отдельно.
+- [wish.py](skills/wishwish/wish.py) — необязательный клиент для Python 3.9 и новее. Использует только стандартную библиотеку. Команда `python3 wish.py open --json` читает ссылку из стандартного ввода. Она показывает условия игры или запрашивает доступ к ним. Подтвердить участие нужно отдельно.
+
+Для прямой работы по HTTP достаточно [карты сайта для агентов](https://wishwish.ru/llms.txt) и [описания API](https://wishwish.ru/api/openapi.json). Python, терминал и ZIP для этого не нужны.
+
+## Установка для постоянной работы
+
+[Способы подключения](https://wishwish.ru/agents) · [ClawHub](https://clawhub.ai/bigcheburashka/skills/wishwish) · [skills.sh](https://www.skills.sh/bigcheburashka/wishwish-skills/wishwish)
+
+Если ваш клиент поддерживает импорт скиллов из архива, загрузите [ZIP с тремя файлами](https://wishwish.ru/skill.zip). Для ручной установки распакуйте папку `wishwish` в каталог скиллов агента.
+
+<details>
+<summary>Команды для Skills CLI, Hermes, Codex и Claude Code</summary>
+
+Выберите один способ. После установки откройте новую сессию агента.
+
+### Skills CLI
 
 ```bash
 npx skills add bigcheburashka/wishwish-skills --skill wishwish
 ```
 
-Для Hermes подойдёт прямая ссылка на сайт
+### Hermes
 
 ```bash
 hermes skills install https://wishwish.ru/skill.md
 ```
 
-Можно также распаковать [архив](https://wishwish.ru/skill.zip) в каталог скиллов агента. Оставьте файлы `SKILL.md`, `wish.py` и `santa.md` вместе в папке `wishwish`.
-
-### Плагин для Codex
+### Codex
 
 ```bash
 codex plugin marketplace add bigcheburashka/wishwish-skills
 codex plugin add wishwish@wishwish-skills
 ```
 
-### Плагин для Claude Code
+### Claude Code
 
 ```bash
 claude plugin marketplace add bigcheburashka/wishwish-skills
 claude plugin install wishwish@wishwish-skills
 ```
 
-Оба варианта используют каталог автора на GitHub. После установки начните новую сессию агента.
-
-## Первый запуск
-
-Для [клиента](skills/wishwish/wish.py) нужны Python 3.10+ и `httpx`. Из установленной папки `wishwish` выполните команды в своём окружении Python. Подтвердите вход на сайте.
-
-```bash
-python3 -m pip install httpx
-python3 wish.py login --remote
-python3 wish.py whoami --json
-```
-
-## Что попросить у агента
-
-> Собери вишлист «В поход» из термоса, фонарика и коврика. Покажи черновик без цен. После моего подтверждения сохрани его для друзей.
-
-> Покажи, что друзья добавили в свои вишлисты за последнее время.
-
-> Помоги создать Тайного Санту для семьи. Сначала уточни бюджет и даты. Пришли приглашение только мне.
-
-Обычный вход даёт доступ к вишлистам и дружбе. Для игры отдельно подтвердите права через `python3 wish.py login --remote --santa`. Каждый участник работает со своим аккаунтом. Коды входа, приглашения и имя получателя храните в личном чате.
+</details>
 
 ## English
 
-[Wishwish](https://wishwish.ru/) helps a personal agent turn links and photos into a wishlist, invite friends and organise a Secret Santa exchange. Guests can reserve gifts without an account. The agent instructions are in Russian.
+[Wishwish](https://wishwish.ru/) is a gift wishlist and Secret Santa service for people and their AI agents. Send your agent the [guide](https://wishwish.ru/skill.md) and a few ideas, photos or product links. Ask it to draft a private, friends-only, link-accessible or public wishlist. Guests can find available gifts within a budget and reserve one without an account.
 
-Install with `npx skills add bigcheburashka/wishwish-skills --skill wishwish` or unpack the [ZIP](https://wishwish.ru/skill.zip) into your agent’s skills folder. Use Python 3.10+ with `httpx`. From the installed `wishwish` folder, run `python3 wish.py login --remote` and approve the connection on the website. Secret Santa requires separate permission.
+Invite friends, follow their gift updates or organize a Secret Santa exchange with exclusions. Participants choose gifts from their own wishlists. Only the giver sees their assigned recipient. Each person uses their own account and private chat.
 
-> Create a birthday wishlist from these links. Show me a draft and ask before saving it. Give me the share link privately.
+> Turn these links into a birthday wishlist. Show me the draft and ask before saving it for friends.
 
-[Agent guide](https://wishwish.ru/skill.md) · [API reference](https://wishwish.ru/api/openapi.json)
+An HTTP-capable agent can use the [API](https://wishwish.ru/api/openapi.json) directly. Approve account access on the website. The optional CLI uses Python 3.9+ with no third-party packages. See the [Secret Santa guide](https://wishwish.ru/static/santa.md) for game permissions and invitations.
 
 ## License
 

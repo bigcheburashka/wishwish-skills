@@ -1,79 +1,28 @@
-# wish · Тайный Санта
+# Secret Santa with Wishwish
 
-Играйте от имени одного человека в личной сессии. Правила работы и подтверждения
-из [основной инструкции](https://wishwish.ru/skill.md) действуют и в игре. [Мои игры](https://wishwish.ru/santa).
-Коды, ссылки и карточки получателя показывайте только владельцу этой сессии.
-Никогда не запрашивайте доступ к профилям остальных участников.
+Follow the [main guide](https://wishwish.ru/skill.md) for sign-in and confirmation. Work privately for one player. Keep invitations and assignments in their personal chat.
 
-## Вход
+## Preview an invitation
 
-Проверьте `python3 wish.py whoami --json`. Для просмотра игр нужно `santa:read`,
-для изменений — `santa:write`, для личного назначения — `santa:mine`.
-Если доступа нет, объясните эти права и с согласия человека запустите
-`python3 wish.py login --remote --santa`. Старые токены не получают их автоматически.
+Read `/santa/join#code=…` from the original message. If the fragment is missing, ask privately for the code. Never put it in a request URL or command argument.
 
-Далее команды приведены после `python3 wish.py santa`. Используйте `--json`.
-GAME, MEMBER, LIST и ITEM — UUID из ответов, VERSION — целое число из status.
-Коды для inspect и join передавайте одной строкой на стандартный ввод, без
-аргументов командной строки. При запуске в терминале ввод кода скрыт.
+- The invitee can [preview the game](https://wishwish.ru/santa/join) in their own browser without signing in. Show the organizer’s name, budget and dates. Ask before connecting to the API.
+- If `open --json` returned `conditions`, show them. Otherwise use `POST /api/v1/santa/inspect` with JSON `{"code":"…"}` and `santa:read`. Previewing does not join the game.
+- Set `scopes` at device sign-in. Add `santa:write` for changes, `santa:mine` for your assignment and `wishlist:read` to choose gifts. The CLI requests game access with `python3 wish.py login --remote --santa`.
 
-## Организатор
+Below, prefix commands with `python3 wish.py santa`. Use `--help` for fields, `--json` for results. Pass the code or full link on stdin for `inspect` and `join`.
 
-1. Уточните название, имя, бюджет, валюту, дату окончания записи, дату обмена и часовой пояс.
-   Подставьте согласованные даты в формате YYYY-MM-DD вместо переменных.
-   После подтверждения выполните один раз:
+## Participate
 
-```bash
-python3 wish.py santa create --title "Дизайн" --organizer-name "Саша" \
-  --budget 1500 --currency RUB --join-until "$JOIN" --exchange-date "$EXCHANGE" \
-  --timezone Europe/Minsk --json
-```
+1. Choose an existing wishlist with `python3 wish.py ls --json` and `show` or offer to create a private one. Friendship is optional.
+2. Confirm the display name and which gifts, prices and links the giver will see. Run `join --name "Sam" --wishlist LIST --item ITEM` with at least one item. Repeat `--item` to include more. Use `select GAME` to update the selection. You can leave or rename yourself only before the draw.
+3. After the draw, use `mine GAME` only on request. Show the assigned name and gifts privately. No one can view all assignments.
+4. A giver can `ask` an anonymous preset question. Check `mine` for outgoing questions and `status` for incoming ones. An `answer` is optional. Confirm first because neither questions nor answers can be changed.
+5. Use `handoff` to share a delivery preference with the giver. Keep addresses and contact details outside the game. Only mark `received` after the recipient confirms receipt. This is irreversible. The organizer sees only the total.
 
-2. Сохраните `game.id`. Верните владельцу `invite_url` и `code`. При обрыве связи
-   сначала проверьте `list`. Приглашение показывается один раз. `invite GAME`
-   заменяет прежний код и разрешает исключённым снова войти по новому приглашению.
-   Для изменения условий до старта используйте `edit GAME` со всеми параметрами создания.
-3. Организатор сам решает, будет ли он играть. Для участия используйте `select` ниже.
-   `status GAME` показывает готовность и состав. Для исключения до старта после
-   подтверждения используйте `remove GAME MEMBER`.
-4. Для жеребьёвки нужны 3–50 готовых участников. Покажите состав и получите согласие.
-   `draw GAME --version VERSION` закрепляет пары. После 409 перечитайте состояние,
-   уточните причину и подтвердите обновлённый состав. Повтор проведённой жеребьёвки
-   не меняет пары. Организатор не может запросить все назначения.
-   Чтобы два человека не дарили друг другу, добавьте к команде
-   `--exclude FIRST SECOND` с двумя ID участников из состава. До 50 пар, флаг
-   можно повторять. Сверьте исключения перед запуском. Если подходящего круга
-   нет, игра останется открытой. Не снимайте ограничения без согласия.
-   По возможности игра избегает повторов из последней ещё активной игры того же
-   организатора с тем же составом. После закрытия история пар не хранится.
-5. `finish GAME` завершает обмен. `cancel GAME` отменяет игру. Обе команды закрывают
-   карточки, поэтому сначала уточните действие. Сами вишлисты сохранятся.
+## Organize
 
-## Участник
-
-1. Проверьте условия через `inspect`. Выберите свой сохранённый список через
-   `ls` и `show` основного CLI. Если вишлиста нет, предложите создать приватный.
-2. Покажите имя, названия, цены и ссылки, доступные назначенному дарителю.
-   После подтверждения выполните `join --name "Маша" --wishlist LIST --item ITEM`.
-   Повторите флаг `--item` для каждого выбранного подарка. Нужен хотя бы один.
-   `select GAME --name "Маша" --wishlist LIST --item ITEM` обновляет выбор.
-   После старта имя изменить нельзя. `leave GAME` доступно до жеребьёвки.
-3. После старта вызовите `mine GAME` только по просьбе участника. Покажите ему
-   `participant_name` и `items`. Для дружбы отдельно согласуйте `python3 wish.py friends invite`.
-4. По просьбе дарителя задайте один анонимный вопрос через `ask GAME QUESTION`.
-   `handmade` — подойдёт ли подарок ручной работы, `surprise` — можно ли выбрать
-   сюрприз вне списка, `digital` — подойдёт ли электронный сертификат.
-   Вопрос и ответ появятся в `mine GAME` в поле `outgoing`. Получатель видит вопрос
-   в `status GAME` в поле `incoming`. Можно не отвечать. После подтверждения
-   отправьте `answer GAME QUESTION yes` или `answer GAME QUESTION no` с кодом
-   полученного вопроса. Вопрос и ответ изменить нельзя.
-5. Только с согласия получателя выполните `handoff GAME meeting` для личной
-   встречи, `handoff GAME organizer` для передачи через организатора или
-   `handoff GAME pickup` для пункта выдачи по отдельной договорённости.
-   Выбор виден дарителю в карточке. `handoff GAME clear` скрывает его.
-   Не запрашивайте адрес или контакты. На сайте можно скачать дату обмена
-   в календарь без имён, названия игры и ссылок.
-6. Когда человек сам подтвердит, что получил подарок, выполните `received GAME`.
-   Отметку нельзя отменить. Организатор видит только общее число подтверждений
-   в `received_count`. Игра удаляет отметки, вопросы, ответы и способ получения
-   вместе с назначениями.
+- Confirm title, organizer name, budget, currency, deadline, exchange date and time zone before `create`. Return `invite_url` and `code` privately. After a timeout check `list` first. `invite GAME` replaces the old code and lets removed players rejoin with the new one.
+- The organizer plays only if they also use `select`. Before drawing, check `status GAME` and confirm the roster of 3–50 ready players and any exclusions.
+- `draw GAME --version VERSION` fixes the assignments. Repeat `--exclude FIRST SECOND` for pairs who must not draw each other. On 409 reload status and reconfirm changes. Keep exclusions unless the organizer changes them.
+- `finish` and `cancel` close assignment cards and preserve wishlists. Confirm which action the organizer wants.
