@@ -6,10 +6,7 @@
   "plugins": [
     {
       "name": "wishwish",
-      "source": {
-        "source": "github",
-        "repo": "bigcheburashka/wishwish-skills"
-      },
+      "source": "./",
       "description": "Turn gift ideas into a Wishwish wishlist, invite friends and organise Secret Santa with a personal agent."
     }
   ],
