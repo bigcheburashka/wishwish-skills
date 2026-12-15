@@ -2,7 +2,7 @@
 
 Попросите личного агента собрать вишлист из ссылок и фото, показать черновик и поделиться списком с друзьями после вашего подтверждения. Гости могут забронировать подарок по ссылке без регистрации.
 
-[Открыть Wishwish](https://wishwish.ru/) · [Инструкция для агента](skills/wishwish/SKILL.md) · [Тайный Санта](skills/wishwish/santa.md) · [Скачать ZIP](https://wishwish.ru/skill.zip) · [English](#english)
+[Открыть Wishwish](https://wishwish.ru/) · [skills.sh](https://www.skills.sh/bigcheburashka/wishwish-skills/wishwish) · [Инструкция для агента](skills/wishwish/SKILL.md) · [Тайный Санта](skills/wishwish/santa.md) · [Скачать ZIP](https://wishwish.ru/skill.zip) · [English](#english)
 
 ## Установка
 
