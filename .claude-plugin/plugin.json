@@ -1,16 +1,19 @@
 {
   "name": "wishwish",
-  "version": "1.0.0",
-  "description": "Turn gift ideas into a Wishwish wishlist, invite friends and organise Secret Santa with a personal agent.",
+  "version": "1.1.0",
+  "description": "Wishwish turns links and photos into wishlists. Find unreserved gifts, invite friends or run Secret Santa with an AI agent. Вишлисты, бронирование подарков и Тайный Санта в личном чате.",
   "author": {
     "name": "bigcheburashka"
   },
   "homepage": "https://wishwish.ru/",
   "repository": "https://github.com/bigcheburashka/wishwish-skills",
   "keywords": [
+    "wishwish",
     "wishlist",
-    "gifts",
+    "gift-registry",
+    "gift-reservations",
     "secret-santa",
-    "wishwish"
+    "вишлист",
+    "тайный-санта"
   ]
 }

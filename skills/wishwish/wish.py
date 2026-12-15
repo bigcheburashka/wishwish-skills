@@ -12,11 +12,10 @@ import stat
 import sys
 import time
 import uuid
-import webbrowser
+from email.message import Message
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-
-import httpx
+from typing import NamedTuple
 
 DEFAULT_API = os.environ.get("WISH_API", "https://wishwish.ru")
 SCOPES = ["wishlist:read", "wishlist:write", "friends:read", "friends:write"]
@@ -106,7 +105,72 @@ def emit_json(data: object) -> None:
     print(json.dumps(data, ensure_ascii=False))
 
 
-def check_status(response: httpx.Response, *accepted: int) -> None:
+class TransportError(CliError):
+    """A network failure that may be retried while waiting for device login."""
+
+
+class Reply(NamedTuple):
+    status_code: int
+    reason_phrase: str
+    headers: Message
+    content: bytes
+
+    def json(self):
+        return json.loads(self.content)
+
+
+def _send(method, url, headers, body, timeout) -> Reply:
+    from http.client import HTTPException
+    from urllib.error import HTTPError
+    from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+
+    try:
+        request = Request(url, data=body, headers=headers, method=method)
+        try:
+            response = build_opener(NoRedirect).open(request, timeout=timeout)
+        except HTTPError as error:
+            response = error  # Keep status, Retry-After and structured errors.
+        with response:
+            return Reply(response.status, response.reason, response.headers, response.read())
+    except (OSError, HTTPException, ValueError) as exc:
+        raise TransportError(f"Ошибка запроса: {type(exc).__name__}") from exc
+
+
+def _request(method, url, *, headers=None, json_body=None, params=None, photo=None, timeout=20) -> Reply:
+    from urllib.parse import urlencode
+
+    headers = dict(headers or {})
+    if params:
+        url += "?" + urlencode(params)
+    if photo is not None:
+        from itertools import chain
+
+        boundary = uuid.uuid4().hex
+        mime = mimetypes.guess_type(photo.name)[0] or "application/octet-stream"
+        prefix = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="gift"\r\n'
+            f"Content-Type: {mime}\r\n\r\n"
+        ).encode()
+        suffix = f"\r\n--{boundary}--\r\n".encode()
+        headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        # Open a fresh stream for each attempt, including after a token refresh.
+        with photo.open("rb") as handle:
+            size = os.fstat(handle.fileno()).st_size
+            headers["Content-Length"] = str(len(prefix) + size + len(suffix))
+            chunks = chain([prefix], iter(lambda: handle.read(65536), b""), [suffix])
+            return _send(method, url, headers, chunks, timeout)
+    body = None
+    if json_body is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(json_body, ensure_ascii=False, allow_nan=False).encode()
+    return _send(method, url, headers, body, timeout)
+
+
+def check_status(response: Reply, *accepted: int) -> None:
     status = response.status_code
     if status in accepted:
         return
@@ -128,7 +192,7 @@ def check_status(response: httpx.Response, *accepted: int) -> None:
     )
 
 
-def response_data(response: httpx.Response, *accepted: int) -> dict:
+def response_data(response: Reply, *accepted: int) -> dict:
     check_status(response, *(accepted or (200,)))
     try:
         data = response.json()
@@ -140,9 +204,10 @@ def response_data(response: httpx.Response, *accepted: int) -> dict:
 
 
 def refresh_credentials(base: str, creds: dict) -> None:
-    response = httpx.post(
+    response = _request(
+        "POST",
         f"{base}/auth/refresh",
-        json={"refresh_token": creds["refresh_token"]},
+        json_body={"refresh_token": creds["refresh_token"]},
         timeout=20,
     )
     if response.status_code in (400, 401):
@@ -162,7 +227,7 @@ def request_with_refresh(
     params: dict | None = None,
     headers: dict | None = None,
     photo: Path | None = None,
-) -> httpx.Response:
+) -> Reply:
     creds = load_creds()
     if creds is None:
         raise CliError("Не подключено. Запустите python3 wish.py login.")
@@ -172,25 +237,10 @@ def request_with_refresh(
     can_refresh = True
     while True:
         auth = {"Authorization": f"Bearer {creds['access_token']}", **(headers or {})}
-        if photo is None:
-            response = httpx.request(
-                method,
-                url,
-                headers=auth,
-                json=json_body,
-                params=params,
-                timeout=20,
-            )
-        else:
-            # Multipart consumes the stream. Reopen it after a 401.
-            mime = mimetypes.guess_type(photo.name)[0] or "application/octet-stream"
-            with photo.open("rb") as handle:
-                response = httpx.post(
-                    url,
-                    headers=auth,
-                    files={"file": (photo.name, handle, mime)},
-                    timeout=60,
-                )
+        response = _request(
+            method, url, headers=auth, json_body=json_body, params=params,
+            photo=photo, timeout=60 if photo else 20,
+        )
         if response.status_code == 401 and can_refresh:
             can_refresh = False
             refresh_credentials(base, creds)
@@ -212,11 +262,12 @@ def request_with_refresh(
 
 
 def cmd_login(args: argparse.Namespace) -> int:
-    label = args.label or f"wish-cli · {os.uname().nodename}"
+    label = args.label or "Wishwish CLI"
     scopes = SCOPES + SANTA_SCOPES if args.santa else SCOPES
-    started = httpx.post(
+    started = _request(
+        "POST",
         f"{DEFAULT_API}/cli/device",
-        json={"client_label": label, "scopes": scopes},
+        json_body={"client_label": label, "scopes": scopes},
         timeout=20,
     )
     data = response_data(started)
@@ -230,6 +281,8 @@ def cmd_login(args: argparse.Namespace) -> int:
     print(f"Открыть: {link}", flush=True)
 
     if not args.remote:
+        import webbrowser
+
         try:
             webbrowser.open(link)
         except Exception as exc:  # noqa: BLE001 - browser is best effort
@@ -240,12 +293,13 @@ def cmd_login(args: argparse.Namespace) -> int:
     while time.time() < deadline:
         time.sleep(interval)
         try:
-            polled = httpx.post(
+            polled = _request(
+                "POST",
                 f"{DEFAULT_API}/cli/device/token",
-                json={"device_code": data["device_code"]},
+                json_body={"device_code": data["device_code"]},
                 timeout=20,
             )
-        except httpx.HTTPError as exc:
+        except TransportError as exc:
             # Network hiccup or a deploy in progress: keep waiting until the deadline.
             print(f"… сеть недоступна ({exc.__class__.__name__}), продолжаю ждать", file=sys.stderr)
             continue
@@ -285,13 +339,14 @@ def cmd_login(args: argparse.Namespace) -> int:
             )
             try:
                 me = response_data(
-                    httpx.get(
+                    _request(
+                        "GET",
                         f"{DEFAULT_API}/api/v1/me",
                         headers={"Authorization": f"Bearer {body['access_token']}"},
                         timeout=20,
                     )
                 )
-            except (httpx.HTTPError, CliError):
+            except CliError:
                 me = {}
             name = me.get("account") or me.get("email")
             print(f"Подключено: {name}" if name else "Подключено. Токен сохранён.")
@@ -351,7 +406,7 @@ def _check_photo(path: str, key: str | None) -> None:
 def _read_items(path: str, key: str | None) -> list[dict]:
     try:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
-        # httpx requires finite numbers and UTF-8. Fail before uploading anything.
+        # JSON requires finite numbers and UTF-8. Fail before uploading anything.
         json.dumps(raw, allow_nan=False, ensure_ascii=False).encode()
     except (OSError, ValueError, RecursionError) as exc:
         raise CliError(
@@ -635,6 +690,46 @@ def _private_input(prompt: str, limit: int) -> str:
         return ""
 
 
+def _santa_code(value: str, base: str) -> str:
+    prefix = base + "/santa/join#code="
+    code = value.removeprefix(prefix)
+    if not re.fullmatch(r"[a-zA-Z0-9 -]{1,64}", code):
+        raise CliError("Передайте полную ссылку с #code= или код организатора через stdin.", code=2)
+    return code
+
+
+def cmd_open(args: argparse.Namespace) -> int:
+    """Resolve an original shared link, never follow arbitrary URLs or accept an invite."""
+    link = _private_input("Ссылка Wishwish: ", 2048)
+    base = api_base().rstrip("/")
+    if len(link) > 2048 or not (link == base or link.startswith(base + "/")):
+        raise CliError("Передайте ссылку этого сервиса через stdin.", code=2)
+    path = link[len(base) :]
+    route = path.partition("#")[0].partition("?")[0]
+    if route in ("", "/", "/agents", "/skill.md", "/SKILL.md", "/install"):
+        result = {"kind": "home", "guide": base + "/skill.md"}
+    elif match := re.fullmatch(r"/w/([a-zA-Z0-9_-]{1,128})", route):
+        data = response_data(
+            _request("GET", f"{base}/api/v1/public/wishlists/{match[1]}", timeout=20)
+        )
+        result = {"kind": "wishlist", "wishlist": data}
+    elif route == "/santa/join":
+        code = _santa_code(link, base)
+        result = {"kind": "santa", "guide": base + "/static/santa.md"}
+        profile = load_creds()
+        if not profile or ("scopes" in profile and "santa:read" not in profile["scopes"]):
+            result.update(required_scope="santa:read", login="python3 wish.py login --remote --santa")
+        else:
+            result["conditions"] = response_data(
+                request_with_refresh("POST", "/api/v1/santa/inspect", json_body={"code": code})
+            )
+    elif re.fullmatch(r"/f/[A-Za-z0-9_-]{10,128}", path):
+        result = {"kind": "friend", "requires_confirmation": True}
+    else:
+        raise CliError("Нужна ссылка на сайт, вишлист или приглашение.", code=2)
+    return _print_result(result, args.json)
+
+
 def friends_parser(sub):
     group = sub.add_parser("friends", help="дружба и лента подарков")
     actions = group.add_subparsers(dest="action", required=True)
@@ -791,10 +886,8 @@ def cmd_santa(args: argparse.Namespace) -> int:
         if args.exclude:
             payload["excluded_pairs"] = [[str(a), str(b)] for a, b in args.exclude]
     if action in ("inspect", "join"):
-        code = _private_input("Код приглашения: ", 64)
-        if not 1 <= len(code) <= 64:
-            raise CliError("Передайте код приглашения через stdin.", code=2)
-        payload["code"] = code
+        raw = _private_input("Код или ссылка приглашения: ", 2048)
+        payload["code"] = _santa_code(raw, api_base().rstrip("/"))
     response = request_with_refresh(
         method, "/api/v1/santa" + path.format(**vars(args)), json_body=payload or None
     )
@@ -822,7 +915,7 @@ def main(argv: list[str] | None = None) -> int:
         epilog='Пример: python3 wish.py new "Подарки" --items items.json --json',
     )
     parser.set_defaults(json=False)
-    parser.add_argument("--version", action="version", version="wish 0.4.0")
+    parser.add_argument("--version", action="version", version="wish 0.5.0")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     login = sub.add_parser("login", interactive=True, help="подключить устройство по коду")
@@ -833,6 +926,9 @@ def main(argv: list[str] | None = None) -> int:
     login.add_argument("--santa", action="store_true", help="запросить доступ к Тайному Санте")
     login.add_argument("--label", default="", help="имя устройства в списке доступов")
     login.set_defaults(func=cmd_login)
+
+    link = sub.add_parser("open", help="прочитать ссылку из stdin без брони или вступления")
+    link.set_defaults(func=cmd_open)
 
     whoami = sub.add_parser("whoami", help="кто я и какие права")
     whoami.set_defaults(func=cmd_whoami)
@@ -953,8 +1049,6 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except CliError as exc:
         return exc.report("--json" in argv)
-    except (httpx.HTTPError, httpx.InvalidURL) as exc:
-        return CliError(f"Ошибка запроса: {type(exc).__name__}").report("--json" in argv)
     except OSError as exc:
         return CliError(f"Ошибка файла: {exc.strerror}").report("--json" in argv)
 
