@@ -31,6 +31,8 @@
 
 Для просмотра гостевого списка вход не нужен. Для сохранения вишлиста запустите `python3 wish.py login` на своём устройстве и проверьте права в браузере. Для игры добавьте `--santa`. Агенту нужен доступ к этому же профилю. Если он работает на другом устройстве без встроенного подключения, попросите его подготовить черновик и закончите на сайте.
 
+В CLI 0.7 профиль привязан к адресу сервиса, на котором вы вошли. Для другого сервера выберите отдельный `WISH_PROFILE` и войдите заново. Удаляйте списки на сайте или в личном терминале. Команда `rm` попросит ввести ID списка вручную, в том числе при выводе JSON.
+
 Начиная с CLI 0.6 команды `friends invite`, `santa create` и `santa invite` требуют указать, куда отправить ссылку. В macOS и Linux используйте `--invite-file PATH` с именем нового файла в личной папке. Ссылку откройте сами. Флаг `--show-invite` выводит её в терминал и подходит только для ручного запуска без записи вывода.
 
 ## Что получает агент
@@ -89,6 +91,8 @@ Invite friends, follow their gift updates or organize a Secret Santa exchange wi
 > Turn these links into a birthday wishlist. Show me the draft and ask before saving it for friends.
 
 An HTTP-capable agent can use the [API](https://wishwish.ru/api/openapi.json) directly. Approve account access on the website. The optional CLI uses Python 3.9+ with no third-party packages. See the [Secret Santa guide](https://wishwish.ru/static/santa.md) for game permissions and invitations.
+
+CLI 0.7 sends credentials only to the service used at login. Use a separate `WISH_PROFILE` for a different server. Delete lists yourself on the website or in a personal terminal. The `rm` command requires you to type the list ID even with JSON output.
 
 ## License
 
